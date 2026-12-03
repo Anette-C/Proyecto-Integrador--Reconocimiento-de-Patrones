@@ -1,0 +1,1 @@
+# Proyecto-Integrador--Reconocimiento-de-Patrones
