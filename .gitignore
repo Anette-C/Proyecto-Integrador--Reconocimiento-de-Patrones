@@ -1,0 +1,9 @@
+# Los datos de la competencia NO se suben (reglas de Kaggle): se bajan con datos/descargar.py
+datos/raw/
+*.zip
+*.parquet
+kaggle.json
+submission.csv
+.venv/
+__pycache__/
+.ipynb_checkpoints/
