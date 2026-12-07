@@ -3,8 +3,9 @@
 Proyecto final de **Reconocimiento de Patrones**. Competencia de Kaggle:
 [Enveda CASMI 2026: Molecule ID from Mass Spectra](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra).
 
-- **Integrante:** <TU NOMBRE> · usuario de Kaggle: `<TU_USUARIO_KAGGLE>`
+- **Integrante:** <TU NOMBRE> · usuario de Kaggle: `AnetteCS`
 - **Licencia:** MIT
+- **Notebook público en Kaggle:** <LIGA AL NOTEBOOK> (las reglas de Kaggle piden que el código compartido públicamente durante la competencia también esté en Kaggle)
 
 > ✏️ Este README es el reporte. Las secciones marcadas con *(pendiente)* se llenan conforme avanzan las libretas.
 
@@ -26,7 +27,9 @@ La lista de pedazos con su intensidad es el **espectro**, una especie de "huella
 
 ## 3. La validación
 
-*(pendiente: libreta 02.)* Separamos por molécula completa (InChIKey14), nunca por espectro.
+Validamos con la biblioteca `enveda-np-examples` (250 productos naturales medidos en el mismo instrumento y con el mismo procesamiento que el test).
+Sus espectros se agrupan por molécula (InChIKey14), se quitan de la biblioteca de búsqueda, y se mide MRR@25 en dos escenarios:
+la estructura sigue en otras bibliotecas ("clase 1") o se quita por completo ("clase 2/3"). *(pendiente: por qué imita al test, con tus palabras.)*
 
 | Envío | MRR@25 validación | MRR@25 público |
 |---|---|---|
