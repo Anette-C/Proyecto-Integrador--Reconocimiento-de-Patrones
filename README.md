@@ -29,7 +29,7 @@ Resultados de `libretas/01-exploracion.ipynb`:
 - Todo el test viene de un solo instrumento (Bruker timsTOF).
 - Convertí cada espectro en un vector (quitando picos de ruido y agrupando en cajitas de 0.01) y los comparé con **similitud coseno**: espectros de la misma molécula tienen mediana 0.71 y de moléculas distintas 0.00. Los espectros en modo positivo y negativo de la misma molécula no se parecen, así que solo se deben comparar espectros del mismo modo.
 
-**Lo que cambió el plan:** hay dos pistas para identificar una molécula, su **peso** (masa neutra) y sus **picos** (coseno). Empecé con el peso como línea base.
+**Lo que cambió el plan:** hay dos pistas para identificar una molécula, su **peso** (masa neutra) y sus **picos** (coseno). Empecé con el peso como línea base (libreta 02) y después usé los picos como mejora (libreta 03).
 
 ## 3. La validación
 
@@ -44,6 +44,7 @@ Las consultas se agrupan por molécula (`inchikey14`), igual que en el test. Par
 | Envío | MRR@25 validación | MRR@25 público |
 |---|---|---|
 | Envío 1: ±10 ppm + más común | 0.8369 | 0.091 |
+| Envío 2: + coseno de los picos (w = 1.5) | 0.9052 | 0.118 |
 
 La diferencia tan grande entre validación y público se explica por la limitación de arriba: si la molécula correcta no está en la biblioteca, buscar por masa nunca la puede encontrar.
 
@@ -65,7 +66,22 @@ Todos los experimentos están en `experimentos.csv`.
 
 Con ±3 ppm baja porque algunas correctas quedan fuera (la báscula llega a equivocarse ~3.6 ppm); con ±20 ppm baja porque entran demasiadas moléculas que no son.
 
-**Lo que no funcionó tan bien:** el puntaje público (0.091) quedó muy por debajo de la validación (0.8369), porque buscar en la biblioteca no puede encontrar moléculas que no están en train.
+4. **Mejora con los picos** (`libretas/03-modelos.ipynb`): para cada una de las 25 candidatas busqué sus espectros en train (máximo 20 por molécula y modo) y calculé el coseno más alto contra los espectros de la molécula desconocida, solo del mismo modo (positivo o negativo). Puntaje final = coseno + w × (1 − posición/25), donde la posición es la de la lista de la línea base. Busqué el mejor w con la validación:
+
+| Método | MRR@25 | Correcta en 1er lugar |
+|---|---|---|
+| línea base (±10 ppm + más común) | 0.8369 | 75.6% |
+| solo coseno (w = 0) | 0.8529 | 75.6% |
+| coseno + 0.5 × orden | 0.8938 | 83.2% |
+| coseno + 1.0 × orden | 0.8981 | 84.4% |
+| **coseno + 1.5 × orden** | **0.9052** | **86.0%** |
+| coseno + 2 × orden | 0.8995 | 85.2% |
+| coseno + 5 × orden | 0.8755 | 81.2% |
+| coseno + 10 × orden | 0.8503 | 77.6% |
+
+Las dos pistas se complementan: el peso y "más común" dan un buen orden inicial y los picos corrigen entre isómeros. Con w muy grande el coseno deja de contar y se regresa a la línea base. En el leaderboard público subió de 0.091 a **0.118**.
+
+**Lo que no funcionó tan bien:** el puntaje público quedó muy por debajo de la validación (0.118 contra 0.9052), porque buscar en la biblioteca no puede encontrar moléculas que no están en train. El coseno solo reordena las 25 candidatas; no agrega candidatas nuevas.
 
 ## 5. El modelo final
 
@@ -74,26 +90,27 @@ Con ±3 ppm baja porque algunas correctas quedan fuera (la báscula llega a equi
 1. Biblioteca con **todo** train (275,809 estructuras con masa exacta calculada de su fórmula), ordenada por masa.
 2. Para cada molécula del test: masa neutra = precursor − peso del aducto, mediana de sus espectros.
 3. Candidatas dentro de ±10 ppm, primero las más comunes; se rellena con las más cercanas hasta tener 25.
-4. Revisiones de formato y `submission.csv`.
+4. Se leen los picos de esas candidatas en train y se reordenan con coseno + 1.5 × orden original (libreta 03).
+5. Revisiones de formato y `submission.csv`.
 
 Las funciones están también en `src/funciones.py`.
 
 ## 6. El resultado
 
-- **Puntuación pública:** 0.091 (MRR@25).
-- **Lugar:** 6918 de ~7,230 equipos (9 de diciembre de 2026). Capturas en `leaderboard/`.
+- **Puntuación pública:** 0.118 (MRR@25), envío 2. El envío 1 (sin coseno) sacó 0.091.
+- **Lugar:** 6792 de ~7,230 equipos (10 de diciembre de 2026). Capturas en `leaderboard/`.
 - Como referencia: el primer lugar tenía 0.578 y el lugar 1,807 (top 25%) tenía 0.526.
 
 ## 7. Qué haría con más tiempo
 
-- **Usar los picos para ordenar a los isómeros:** entre las candidatas del mismo peso, poner primero las que tengan espectros más parecidos (similitud coseno, libreta 01) a los de la molécula desconocida.
+- **Mejorar la comparación de picos:** usar todos los espectros de cada candidata (no solo 20), comparar por aducto y energía de colisión, o probar otras similitudes además del coseno.
 - **Buscar candidatas fuera de train:** muchas moléculas del test no están en la biblioteca. Se necesitaría una lista más grande de productos naturales y un modelo que prediga el espectro de cada candidata.
 - Normalizar tautómeros con RDKit en la validación, para medir igual que Kaggle.
 
 ## 8. Equipo y uso de IA
 
 - **Integrante:** Anette, todo el proyecto.
-- **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda. Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
+- **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda (incluida la idea de mezclar el coseno con el orden original en la libreta 03). Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
 
 ### Ideas y código de otras personas (citas)
 - Idea de filtrar por masa del precursor y ordenar por similitud de espectros (búsqueda en biblioteca), y de combinar los espectros de cada molécula: repos públicos de [ibnmarzuk](https://github.com/ibnmarzuk/casmi26-molecule-id) y [Clyde0513](https://github.com/Clyde0513/CASMI-2026).
@@ -103,7 +120,7 @@ Las funciones están también en `src/funciones.py`.
 Las libretas están hechas para correr en **Kaggle**, donde los datos ya están en `/kaggle/input/`:
 
 1. En la página de la competencia: *Code → New Notebook* (los datos de la competencia ya vienen agregados).
-2. *File → Import Notebook* y elige una libreta de `libretas/`. Córrelas en orden: 01, 02, 04.
+2. *File → Import Notebook* y elige una libreta de `libretas/`. Córrelas en orden: 01, 02, 03, 04.
 3. Para el envío, con `04-envio-final.ipynb`: pon **Internet: Off**, *Save Version → Save & Run All*, y luego *Submit* desde la sección *Output*.
 
 Para trabajar en tu computadora (opcional):
@@ -124,7 +141,7 @@ En ese caso hay que cambiar la ruta de los datos en las libretas (`CARPETA`) a `
 ├── README.md            # este reporte
 ├── pyproject.toml       # entorno con uv (versiones fijas en uv.lock)
 ├── datos/descargar.py   # descarga los datos con la API de Kaggle
-├── libretas/            # 01 exploración · 02 validación y línea base · 04 envío final
+├── libretas/            # 01 exploración · 02 validación y línea base · 03 mejora con coseno · 04 envío final
 ├── src/funciones.py     # mis funciones de las libretas 02 y 04
 ├── experimentos.csv     # bitácora: un renglón por experimento
 └── leaderboard/         # capturas de la tabla y de los envíos
