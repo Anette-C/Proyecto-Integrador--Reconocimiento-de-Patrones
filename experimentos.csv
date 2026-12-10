@@ -8,3 +8,8 @@ fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_pu
 2026-12-09,coseno_w1.5,03,coseno + 1.5 x orden original,0.9052,,,mejor w (probados 0 a 10)
 2026-12-09,coseno_w5,03,coseno + 5 x orden original,0.8755,,,con w grande regresa a la línea base
 2026-12-09,envio_2,04,±10 ppm + más común reordenado con coseno (w=1.5),0.9052,,0.118,lugar 6792
+2026-12-10,dificil_base,03,validación difícil (respuesta con máx 2 espectros): ±10 ppm + más común sin coseno,0.1800,,,correcta en top 25: 69.6% / top 200: 99.2%
+2026-12-10,dificil_K25_w1.5,03,validación difícil: 25 candidatas + coseno (w=1.5),0.3465,,,fácil: 0.8880 (máx 10 espectros por molécula y modo)
+2026-12-10,dificil_K200_w0,03,validación difícil: 200 candidatas ordenadas solo por coseno,0.6525,,,fácil: 0.8199
+2026-12-10,dificil_K200_w0.1,03,validación difícil: 200 candidatas + coseno (w=0.1),0.6495,,,fácil: 0.8373; elegido por equilibrio
+2026-12-10,envio_3,04,200 candidatas por masa reordenadas con coseno (w=0.1),0.6495,,0.133,lugar 6643; métrica de validación = difícil
