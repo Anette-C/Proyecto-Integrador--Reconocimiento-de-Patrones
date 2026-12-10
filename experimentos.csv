@@ -3,3 +3,8 @@ fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_pu
 2026-12-09,masa_5ppm_comun,02,ventana ±5 ppm ordenada por n_espectros,0.8301,,,
 2026-12-09,masa_10ppm_comun,02,ventana ±10 ppm ordenada por n_espectros,0.8369,,,mejor tolerancia
 2026-12-09,envio_1,04,±10 ppm + más común con todo train de biblioteca,0.8369,,0.091,lugar 6916 de 7230
+2026-12-09,coseno_w0,03,reordenar las 25 candidatas solo por coseno máximo de picos (mismo modo),0.8529,,,
+2026-12-09,coseno_w1,03,coseno + 1.0 x orden original,0.8981,,,
+2026-12-09,coseno_w1.5,03,coseno + 1.5 x orden original,0.9052,,,mejor w (probados 0 a 10)
+2026-12-09,coseno_w5,03,coseno + 5 x orden original,0.8755,,,con w grande regresa a la línea base
+2026-12-09,envio_2,04,±10 ppm + más común reordenado con coseno (w=1.5),0.9052,,0.118,lugar 6792
