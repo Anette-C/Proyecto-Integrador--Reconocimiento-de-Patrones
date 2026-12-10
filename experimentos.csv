@@ -1,1 +1,5 @@
 fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_publico,notas
+2026-12-09,masa_cercana,02,25 estructuras de masa más cercana,0.3722,,,validación enveda-np-examples (250 moléculas)
+2026-12-09,masa_5ppm_comun,02,ventana ±5 ppm ordenada por n_espectros,0.8301,,,
+2026-12-09,masa_10ppm_comun,02,ventana ±10 ppm ordenada por n_espectros,0.8369,,,mejor tolerancia
+2026-12-09,envio_1,04,±10 ppm + más común con todo train de biblioteca,0.8369,,0.091,lugar 6916 de 7230
