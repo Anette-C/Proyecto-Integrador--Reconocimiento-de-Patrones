@@ -39,14 +39,19 @@ Aparté la biblioteca `enveda-np-examples` de train (250 moléculas, 1,184 espec
 Imita al test porque son **productos naturales medidos en el mismo instrumento (timsTOF)**, y tienen varios espectros por molécula (mediana 4; el test trae de 1 a 16).
 Las consultas se agrupan por molécula (`inchikey14`), igual que en el test. Para comparar con la respuesta uso el `inchikey14` directo (sin la normalización de tautómeros con RDKit que hace Kaggle, por simplicidad).
 
-**Limitación:** el 100% de las moléculas de validación también están en otras bibliotecas de train, así que la validación es optimista: en el test oculto muchas moléculas no están en train.
+**Limitación:** el 100% de las moléculas de validación también están en otras bibliotecas de train, y además son moléculas comunes (con muchos espectros). Por eso esta validación ("fácil") es optimista.
 
-| Envío | MRR@25 validación | MRR@25 público |
-|---|---|---|
-| Envío 1: ±10 ppm + más común | 0.8369 | 0.091 |
-| Envío 2: + coseno de los picos (w = 1.5) | 0.9052 | 0.118 |
+**Validación difícil** (`libretas/03-modelos.ipynb`, sección 6): para parecerse más al test, a cada respuesta le dejé máximo 2 espectros en la biblioteca y la conté como poco común. Con la línea base da MRR@25 = 0.18, mucho más cerca del público (0.091) que la fácil (0.84). Desde el envío 3 elijo los hiperparámetros con esta validación.
 
-La diferencia tan grande entre validación y público se explica por la limitación de arriba: si la molécula correcta no está en la biblioteca, buscar por masa nunca la puede encontrar.
+| Envío | Validación fácil | Validación difícil | MRR@25 público |
+|---|---|---|---|
+| Envío 1: ±10 ppm + más común | 0.8369 | 0.1800 | 0.091 |
+| Envío 2: 25 candidatas + coseno (w = 1.5) | 0.9052 | 0.3465* | 0.118 |
+| Envío 3: 200 candidatas + coseno (w = 0.1) | 0.8373* | 0.6495* | 0.133 |
+
+\* Medidas con máximo 10 espectros por molécula y modo.
+
+**No es fuga de datos:** los espectros de validación nunca se buscan en sí mismos. La diferencia con el público es que la validación solo contiene moléculas que sí están en la biblioteca. En el test, si la molécula correcta no está en train, ningún método de búsqueda la puede encontrar. Haciendo la cuenta al revés (0.65 cuando la respuesta está en la biblioteca contra 0.133 en el test), probablemente solo alrededor de 1 de cada 5 moléculas del test está en train.
 
 ## 4. La línea base y la ruta de mejora
 
@@ -81,7 +86,18 @@ Con ±3 ppm baja porque algunas correctas quedan fuera (la báscula llega a equi
 
 Las dos pistas se complementan: el peso y "más común" dan un buen orden inicial y los picos corrigen entre isómeros. Con w muy grande el coseno deja de contar y se regresa a la línea base. En el leaderboard público subió de 0.091 a **0.118**.
 
-**Lo que no funcionó tan bien:** el puntaje público quedó muy por debajo de la validación (0.118 contra 0.9052), porque buscar en la biblioteca no puede encontrar moléculas que no están en train. El coseno solo reordena las 25 candidatas; no agrega candidatas nuevas.
+5. **Más candidatas** (`libretas/03-modelos.ipynb`, secciones 6 y 7): en la validación difícil la correcta está en las primeras 25 solo el 69.6% de las veces, pero en las primeras 200 el 99.2%: "más común" la deja fuera. Probé revisar K candidatas (25, 50, 100, 200), calcular el coseno de todas y quedarme con las 25 mejores (un k-NN sobre la biblioteca):
+
+| K | w | Validación fácil | Validación difícil |
+|---|---|---|---|
+| 25 | 1.5 | 0.8880 | 0.3465 |
+| 200 | 0 | 0.8199 | **0.6525** |
+| 200 | 0.1 | 0.8373 | 0.6495 |
+| 200 | 0.3 | 0.8423 | 0.6407 |
+
+Con 200 candidatas la validación difícil sube de 0.18 a 0.65. Elegí K = 200 y w = 0.1 por equilibrio entre las dos validaciones. En el leaderboard subió de 0.118 a **0.133**.
+
+**Lo que no funcionó tan bien:** las mejoras en validación se ven mucho más chicas en el público (0.65 contra 0.133), porque buscar en la biblioteca no puede encontrar moléculas que no están en train. Además, la validación fácil me hizo creer que 25 candidatas bastaban; solo con la validación difícil vi que la correcta se quedaba fuera.
 
 ## 5. El modelo final
 
@@ -89,22 +105,23 @@ Las dos pistas se complementan: el peso y "más común" dan un buen orden inicia
 
 1. Biblioteca con **todo** train (275,809 estructuras con masa exacta calculada de su fórmula), ordenada por masa.
 2. Para cada molécula del test: masa neutra = precursor − peso del aducto, mediana de sus espectros.
-3. Candidatas dentro de ±10 ppm, primero las más comunes; se rellena con las más cercanas hasta tener 25.
-4. Se leen los picos de esas candidatas en train y se reordenan con coseno + 1.5 × orden original (libreta 03).
+3. 200 candidatas: dentro de ±10 ppm, primero las más comunes; se rellena con las más cercanas.
+4. Se leen los picos de esas candidatas en train (máximo 10 espectros por molécula y modo), se ordenan con coseno + 0.1 × orden original (libreta 03) y se quedan las mejores 25.
 5. Revisiones de formato y `submission.csv`.
 
 Las funciones están también en `src/funciones.py`.
 
 ## 6. El resultado
 
-- **Puntuación pública:** 0.118 (MRR@25), envío 2. El envío 1 (sin coseno) sacó 0.091.
-- **Lugar:** 6792 de ~7,230 equipos (10 de diciembre de 2026). Capturas en `leaderboard/`.
+- **Puntuación pública:** 0.133 (MRR@25), envío 3. Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118.
+- **Lugar:** 6643 de ~7,230 equipos (10 de diciembre de 2026). Capturas en `leaderboard/`.
 - Como referencia: el primer lugar tenía 0.578 y el lugar 1,807 (top 25%) tenía 0.526.
 
 ## 7. Qué haría con más tiempo
 
 - **Mejorar la comparación de picos:** usar todos los espectros de cada candidata (no solo 20), comparar por aducto y energía de colisión, o probar otras similitudes además del coseno.
-- **Buscar candidatas fuera de train:** muchas moléculas del test no están en la biblioteca. Se necesitaría una lista más grande de productos naturales y un modelo que prediga el espectro de cada candidata.
+- **Buscar candidatas fuera de train:** muchas moléculas del test no están en la biblioteca. Es el límite principal del proyecto. Se necesitaría una lista más grande de productos naturales y un modelo que prediga el espectro de cada candidata.
+- **Aprender a ordenar con un modelo:** en lugar de la fórmula coseno + w × orden, entrenar una regresión logística, árboles o una red neuronal con varias características de cada candidata (coseno, picos en común, error en ppm, qué tan común es).
 - Normalizar tautómeros con RDKit en la validación, para medir igual que Kaggle.
 
 ## 8. Equipo y uso de IA
