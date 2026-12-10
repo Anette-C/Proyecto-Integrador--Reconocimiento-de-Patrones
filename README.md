@@ -3,63 +3,110 @@
 Proyecto final de **Reconocimiento de Patrones**. Competencia de Kaggle:
 [Enveda CASMI 2026: Molecule ID from Mass Spectra](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra).
 
-- **Integrante:** <TU NOMBRE> · usuario de Kaggle: `AnetteCS`
+- **Integrante:** Anette · usuario de Kaggle: `AnetteCS`
 - **Licencia:** MIT
-- **Notebook público en Kaggle:** <LIGA AL NOTEBOOK> (las reglas de Kaggle piden que el código compartido públicamente durante la competencia también esté en Kaggle)
-
-> ✏️ Este README es el reporte. Las secciones marcadas con *(pendiente)* se llenan conforme avanzan las libretas.
+- **Notebook público en Kaggle:** <LIGA AL NOTEBOOK 04> (las reglas de Kaggle piden que el código compartido públicamente durante la competencia también esté en Kaggle)
 
 ---
 
 ## 1. El problema
 
 Un **espectrómetro de masas** pesa una molécula (masa del *precursor*), luego la rompe y pesa sus pedazos.
-La lista de pedazos con su intensidad es el **espectro**, una especie de "huella" o "timbre" de la molécula.
+La lista de pedazos con su intensidad es el **espectro**, una especie de "huella digital" de la molécula.
 
-- **Qué se predice:** para cada molécula desconocida, una lista ordenada de hasta 25 estructuras candidatas, escritas en SMILES.
-- **Con qué datos:** ~2.5 millones de espectros de entrenamiento con su molécula conocida; en prueba, ~400 moléculas, cada una con uno o varios espectros.
-- **Métrica:** MRR@25. Si la molécula correcta está en el lugar *k* de la lista vale 1/*k*; si no aparece en las 25, vale 0. Se promedia sobre todas las moléculas. Dos estructuras se consideran la misma si coinciden los primeros 14 caracteres de su InChIKey (después de canonicalizar tautómeros con RDKit).
-- **Por qué esa métrica tiene sentido:** *(pendiente: escríbelo con tus palabras. Pista: un químico revisa la lista de arriba hacia abajo; acertar en el primer lugar le ahorra mucho más trabajo que acertar en el lugar 20, y MRR premia justo eso.)*
+- **Qué se predice:** para cada molécula desconocida, una lista ordenada de hasta 25 estructuras candidatas, escritas en SMILES (una forma de escribir una molécula como texto).
+- **Con qué datos:** 2,539,608 espectros de entrenamiento de 275,810 moléculas conocidas; en prueba, ~400 moléculas, cada una con uno o varios espectros.
+- **Métrica:** MRR@25. Si la molécula correcta está en el lugar *k* de la lista vale 1/*k*; si no aparece en las 25, vale 0. Se promedia sobre todas las moléculas. Dos estructuras se consideran la misma si coinciden los primeros 14 caracteres de su InChIKey (Kaggle además normaliza tautómeros con RDKit).
+- **Por qué esa métrica tiene sentido:** un químico revisa la lista de candidatas de arriba hacia abajo y comprueba cada una en el laboratorio. Acertar en el primer lugar le ahorra mucho más trabajo que acertar en el lugar 20, y MRR premia justo eso: el primer lugar vale 1, el segundo 0.5, el décimo 0.1.
 
 ## 2. Los datos
 
-*(pendiente: conclusiones de `libretas/01-exploracion.ipynb` que cambiaron lo que hicimos.)*
+Resultados de `libretas/01-exploracion.ipynb`:
+
+- `train.parquet` pesa ~3 GB, así que solo se leen las columnas necesarias.
+- El test tiene 1,213 espectros de 400 moléculas: **una molécula trae varios espectros** (distintas energías de colisión y aductos). Kaggle pide una lista por molécula, así que hay que juntar la información de todos sus espectros.
+- El aducto cambia el peso medido, pero si se le resta, todos los espectros de una molécula dan la misma **masa neutra**. Esa masa sirve para buscar candidatas.
+- Todo el test viene de un solo instrumento (Bruker timsTOF).
+- Convertí cada espectro en un vector (quitando picos de ruido y agrupando en cajitas de 0.01) y los comparé con **similitud coseno**: espectros de la misma molécula tienen mediana 0.71 y de moléculas distintas 0.00. Los espectros en modo positivo y negativo de la misma molécula no se parecen, así que solo se deben comparar espectros del mismo modo.
+
+**Lo que cambió el plan:** hay dos pistas para identificar una molécula, su **peso** (masa neutra) y sus **picos** (coseno). Empecé con el peso como línea base.
 
 ## 3. La validación
 
-Validamos con la biblioteca `enveda-np-examples` (250 productos naturales medidos en el mismo instrumento y con el mismo procesamiento que el test).
-Sus espectros se agrupan por molécula (InChIKey14), se quitan de la biblioteca de búsqueda, y se mide MRR@25 en dos escenarios:
-la estructura sigue en otras bibliotecas ("clase 1") o se quita por completo ("clase 2/3"). *(pendiente: por qué imita al test, con tus palabras.)*
+Resultados de `libretas/02-validacion-y-linea-base.ipynb`.
+
+Aparté la biblioteca `enveda-np-examples` de train (250 moléculas, 1,184 espectros) como si fueran moléculas desconocidas, y usé el resto de train como biblioteca de búsqueda.
+Imita al test porque son **productos naturales medidos en el mismo instrumento (timsTOF)**, y tienen varios espectros por molécula (mediana 4; el test trae de 1 a 16).
+Las consultas se agrupan por molécula (`inchikey14`), igual que en el test. Para comparar con la respuesta uso el `inchikey14` directo (sin la normalización de tautómeros con RDKit que hace Kaggle, por simplicidad).
+
+**Limitación:** el 100% de las moléculas de validación también están en otras bibliotecas de train, así que la validación es optimista: en el test oculto muchas moléculas no están en train.
 
 | Envío | MRR@25 validación | MRR@25 público |
 |---|---|---|
-| *(pendiente)* | | |
+| Envío 1: ±10 ppm + más común | 0.8369 | 0.091 |
+
+La diferencia tan grande entre validación y público se explica por la limitación de arriba: si la molécula correcta no está en la biblioteca, buscar por masa nunca la puede encontrar.
 
 ## 4. La línea base y la ruta de mejora
 
-*(pendiente: tabla con cada experimento de `experimentos.csv`, incluidos los que no funcionaron.)*
+Todos los experimentos están en `experimentos.csv`.
+
+1. **Error de la báscula:** comparando la masa neutra medida con la masa exacta de la fórmula, el error mediano es 1.5 ppm y el 95% de las moléculas está por debajo de 3.6 ppm.
+2. **Línea base, las 25 moléculas de masa más cercana:** MRR@25 = **0.3722**. La correcta está entre las 25 en el 90.4% de los casos, pero solo en primer lugar en el 20.4%: hay muchas moléculas con casi el mismo peso (isómeros) y el peso no sabe cuál poner primero.
+3. **Mejora, dentro de una ventana de ±X ppm poner primero las moléculas más comunes** (las que tienen más espectros en train), y rellenar con las más cercanas. Busqué el mejor X con la validación:
+
+| Ventana | MRR@25 | Correcta en 1er lugar | Correcta dentro de 25 |
+|---|---|---|---|
+| masa más cercana (sin ventana) | 0.3722 | 20.4% | 90.4% |
+| ±3 ppm + más común | 0.7789 | 68.8% | 98.4% |
+| ±5 ppm + más común | 0.8301 | 74.8% | 99.2% |
+| **±10 ppm + más común** | **0.8369** | **75.6%** | **99.2%** |
+| ±20 ppm + más común | 0.8293 | 74.4% | 99.2% |
+
+Con ±3 ppm baja porque algunas correctas quedan fuera (la báscula llega a equivocarse ~3.6 ppm); con ±20 ppm baja porque entran demasiadas moléculas que no son.
+
+**Lo que no funcionó tan bien:** el puntaje público (0.091) quedó muy por debajo de la validación (0.8369), porque buscar en la biblioteca no puede encontrar moléculas que no están en train.
 
 ## 5. El modelo final
 
-*(pendiente)*
+`libretas/04-envio-final.ipynb`, que corre en Kaggle sin internet:
+
+1. Biblioteca con **todo** train (275,809 estructuras con masa exacta calculada de su fórmula), ordenada por masa.
+2. Para cada molécula del test: masa neutra = precursor − peso del aducto, mediana de sus espectros.
+3. Candidatas dentro de ±10 ppm, primero las más comunes; se rellena con las más cercanas hasta tener 25.
+4. Revisiones de formato y `submission.csv`.
+
+Las funciones están también en `src/funciones.py`.
 
 ## 6. El resultado
 
-*(pendiente: puntuación pública del envío final, lugar en la tabla el día de la entrega, número de equipos y capturas en `leaderboard/`.)*
+- **Puntuación pública:** 0.091 (MRR@25).
+- **Lugar:** 6918 de ~7,230 equipos (9 de diciembre de 2026). Capturas en `leaderboard/`.
+- Como referencia: el primer lugar tenía 0.578 y el lugar 1,807 (top 25%) tenía 0.526.
 
 ## 7. Qué haría con más tiempo
 
-*(pendiente)*
+- **Usar los picos para ordenar a los isómeros:** entre las candidatas del mismo peso, poner primero las que tengan espectros más parecidos (similitud coseno, libreta 01) a los de la molécula desconocida.
+- **Buscar candidatas fuera de train:** muchas moléculas del test no están en la biblioteca. Se necesitaría una lista más grande de productos naturales y un modelo que prediga el espectro de cada candidata.
+- Normalizar tautómeros con RDKit en la validación, para medir igual que Kaggle.
 
 ## 8. Equipo y uso de IA
 
-- **Integrante:** <TU NOMBRE>, todo el proyecto.
-- **Uso de IA:** *(pendiente: describe honestamente. Ejemplo: "Usé Claude (asistente de IA) para investigar la competencia, aprender la química básica, proponer la estructura del repositorio y escribir un primer borrador de `src/` y las libretas, que después leí, corrí, modifiqué y expliqué con mis palabras".)*
+- **Integrante:** Anette, todo el proyecto.
+- **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda. Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
 
 ### Ideas y código de otras personas (citas)
 - Idea de filtrar por masa del precursor y ordenar por similitud de espectros (búsqueda en biblioteca), y de combinar los espectros de cada molécula: repos públicos de [ibnmarzuk](https://github.com/ibnmarzuk/casmi26-molecule-id) y [Clyde0513](https://github.com/Clyde0513/CASMI-2026).
 
 ## 9. Cómo reproducirlo
+
+Las libretas están hechas para correr en **Kaggle**, donde los datos ya están en `/kaggle/input/`:
+
+1. En la página de la competencia: *Code → New Notebook* (los datos de la competencia ya vienen agregados).
+2. *File → Import Notebook* y elige una libreta de `libretas/`. Córrelas en orden: 01, 02, 04.
+3. Para el envío, con `04-envio-final.ipynb`: pon **Internet: Off**, *Save Version → Save & Run All*, y luego *Submit* desde la sección *Output*.
+
+Para trabajar en tu computadora (opcional):
 
 ```bash
 # 1. Entorno (necesitas uv: https://docs.astral.sh/uv/)
@@ -67,12 +114,9 @@ uv sync
 
 # 2. Datos (~3 GB; necesitas aceptar las reglas en Kaggle y tener ~/.kaggle/kaggle.json)
 uv run python datos/descargar.py
-
-# 3. Libretas, en orden
-uv run jupyter lab   # corre libretas/01 ... 04
 ```
 
-El envío final se genera en Kaggle con `libretas/04-envio-final.ipynb` (la competencia es de código: Kaggle corre el notebook sin internet y produce `submission.csv`).
+En ese caso hay que cambiar la ruta de los datos en las libretas (`CARPETA`) a `datos/raw`.
 
 ## Estructura
 
@@ -80,8 +124,8 @@ El envío final se genera en Kaggle con `libretas/04-envio-final.ipynb` (la comp
 ├── README.md            # este reporte
 ├── pyproject.toml       # entorno con uv (versiones fijas en uv.lock)
 ├── datos/descargar.py   # descarga los datos con la API de Kaggle
-├── libretas/            # 01 exploración · 02 validación y línea base · 03 modelos · 04 envío final
-├── src/                 # funciones reutilizables (datos, espectros, métrica, línea base)
+├── libretas/            # 01 exploración · 02 validación y línea base · 04 envío final
+├── src/funciones.py     # mis funciones de las libretas 02 y 04
 ├── experimentos.csv     # bitácora: un renglón por experimento
 └── leaderboard/         # capturas de la tabla y de los envíos
 ```
