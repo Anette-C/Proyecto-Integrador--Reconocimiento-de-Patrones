@@ -48,8 +48,9 @@ Las consultas se agrupan por molécula (`inchikey14`), igual que en el test. Par
 | Envío 1: ±10 ppm + más común | 0.8369 | 0.1800 | 0.091 |
 | Envío 2: 25 candidatas + coseno (w = 1.5) | 0.9052 | 0.3465* | 0.118 |
 | Envío 3: 200 candidatas + coseno (w = 0.1) | 0.8373* | 0.6495* | 0.133 |
+| Envío 4: 200 candidatas + regresión logística | – | 0.7180** | 0.146 |
 
-\* Medidas con máximo 10 espectros por molécula y modo.
+\* Medidas con máximo 10 espectros por molécula y modo. \*\* Validación cruzada agrupada por molécula (5 partes).
 
 **No es fuga de datos:** los espectros de validación nunca se buscan en sí mismos. La diferencia con el público es que la validación solo contiene moléculas que sí están en la biblioteca. En el test, si la molécula correcta no está en train, ningún método de búsqueda la puede encontrar. Haciendo la cuenta al revés (0.65 cuando la respuesta está en la biblioteca contra 0.133 en el test), probablemente solo alrededor de 1 de cada 5 moléculas del test está en train.
 
@@ -97,6 +98,21 @@ Las dos pistas se complementan: el peso y "más común" dan un buen orden inicia
 
 Con 200 candidatas la validación difícil sube de 0.18 a 0.65. Elegí K = 200 y w = 0.1 por equilibrio entre las dos validaciones. En el leaderboard subió de 0.118 a **0.133**.
 
+6. **Aprendizaje supervisado para ordenar** (`libretas/03-modelos.ipynb`, secciones 7 a 11): en lugar de la fórmula coseno + w × orden, convertí cada par (molécula desconocida, candidata) en una fila con características y la etiqueta y = 1 si la candidata es la correcta (250 moléculas × 200 candidatas = 50,000 filas, solo 248 con y = 1). Características: `cos_max` (mejor coseno), `cos_medio` (promedio del mejor coseno de cada espectro), `picos_comunes`, `ppm` (diferencia de peso) y `log_ppm`. **No usé** "qué tan común es" ni "cuántos espectros tiene": en la validación difícil los recorté a propósito y el modelo aprendería ese truco (fuga de datos). Todo se midió con validación cruzada agrupada por molécula (`GroupKFold`, 5 partes), para que nunca se evalúe una molécula vista al entrenar.
+
+| Modelo | Validación difícil (MRR@25) |
+|---|---|
+| solo `cos_max` (sin modelo) | 0.6525 |
+| regresión logística, 4 características | 0.6880 |
+| **regresión logística, 5 características (+ `log_ppm`), C = 1** | **0.7180** |
+| árbol de decisión, profundidad 4 / 8 | 0.5716 / 0.5068 |
+| random forest (300 árboles, hojas ≥ 20) | 0.7222 |
+| gradient boosting | 0.6971 |
+| red neuronal (16, 8), alpha = 0.0001 / 0.001 / 0.01 | 0.7178 / 0.2534 / 0.4112 |
+| ensamble (promedio de rangos) logística + random forest (+ red) | 0.7035 (0.7168) |
+
+Lo más importante fue `log_ppm`. El coeficiente más fuerte es el de `log_ppm` (negativo: mientras más lejos está el peso, menos probable), seguido de `cos_max`. Un árbol solo sobreajusta (profundidad 8 es peor que 4); random forest lo corrige. La red neuronal es inestable con tan pocos ejemplos positivos. Logística, random forest y red quedan empatados en ~0.72 (una molécula cambia el MRR ~0.002–0.004), así que el límite está en las características, no en el modelo. **Elegí la regresión logística** porque empata, es estable y se puede interpretar. En el leaderboard subió de 0.133 a **0.146**.
+
 **Lo que no funcionó tan bien:** las mejoras en validación se ven mucho más chicas en el público (0.65 contra 0.133), porque buscar en la biblioteca no puede encontrar moléculas que no están en train. Además, la validación fácil me hizo creer que 25 candidatas bastaban; solo con la validación difícil vi que la correcta se quedaba fuera.
 
 ## 5. El modelo final
@@ -106,28 +122,30 @@ Con 200 candidatas la validación difícil sube de 0.18 a 0.65. Elegí K = 200 y
 1. Biblioteca con **todo** train (275,809 estructuras con masa exacta calculada de su fórmula), ordenada por masa.
 2. Para cada molécula del test: masa neutra = precursor − peso del aducto, mediana de sus espectros.
 3. 200 candidatas: dentro de ±10 ppm, primero las más comunes; se rellena con las más cercanas.
-4. Se leen los picos de esas candidatas en train (máximo 10 espectros por molécula y modo), se ordenan con coseno + 0.1 × orden original (libreta 03) y se quedan las mejores 25.
-5. Revisiones de formato y `submission.csv`.
+4. Se leen los picos de esas candidatas en train (máximo 10 espectros por molécula y modo) y se calculan sus 5 características.
+5. Se ordenan con la regresión logística entrenada en la libreta 03 (sección 11). El modelo son solo la media y desviación de cada característica, 5 coeficientes y el intercepto, así que se copian a la libreta 04 y no hay que volver a entrenar. Se quedan las mejores 25.
+6. Revisiones de formato y `submission.csv`.
 
 Las funciones están también en `src/funciones.py`.
 
 ## 6. El resultado
 
-- **Puntuación pública:** 0.133 (MRR@25), envío 3. Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118.
-- **Lugar:** 6643 de ~7,230 equipos (10 de diciembre de 2026). Capturas en `leaderboard/`.
+- **Puntuación pública:** 0.146 (MRR@25), envío 4. Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118. Envío 3 (200 candidatas + coseno): 0.133.
+- **Lugar:** 6421 de ~7,230 equipos (10 de diciembre de 2026). Capturas en `leaderboard/`.
 - Como referencia: el primer lugar tenía 0.578 y el lugar 1,807 (top 25%) tenía 0.526.
 
 ## 7. Qué haría con más tiempo
 
 - **Mejorar la comparación de picos:** usar todos los espectros de cada candidata (no solo 20), comparar por aducto y energía de colisión, o probar otras similitudes además del coseno.
 - **Buscar candidatas fuera de train:** muchas moléculas del test no están en la biblioteca. Es el límite principal del proyecto. Se necesitaría una lista más grande de productos naturales y un modelo que prediga el espectro de cada candidata.
-- **Aprender a ordenar con un modelo:** en lugar de la fórmula coseno + w × orden, entrenar una regresión logística, árboles o una red neuronal con varias características de cada candidata (coseno, picos en común, error en ppm, qué tan común es).
+- **Mejores características para el modelo:** los modelos se estancaron en ~0.72, así que lo que falta son señales nuevas: similitud por pérdidas neutras, coincidencia de aducto y energía de colisión, o la fórmula química.
+- **Más datos para entrenar el modelo:** solo hubo 248 ejemplos positivos; usar más bibliotecas de train como validación daría un modelo más estable.
 - Normalizar tautómeros con RDKit en la validación, para medir igual que Kaggle.
 
 ## 8. Equipo y uso de IA
 
 - **Integrante:** Anette, todo el proyecto.
-- **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda (incluida la idea de mezclar el coseno con el orden original en la libreta 03). Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
+- **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda (incluida la idea de mezclar el coseno con el orden original, la validación difícil y qué modelos supervisados probar en la libreta 03). Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
 
 ### Ideas y código de otras personas (citas)
 - Idea de filtrar por masa del precursor y ordenar por similitud de espectros (búsqueda en biblioteca), y de combinar los espectros de cada molécula: repos públicos de [ibnmarzuk](https://github.com/ibnmarzuk/casmi26-molecule-id) y [Clyde0513](https://github.com/Clyde0513/CASMI-2026).
@@ -158,7 +176,7 @@ En ese caso hay que cambiar la ruta de los datos en las libretas (`CARPETA`) a `
 ├── README.md            # este reporte
 ├── pyproject.toml       # entorno con uv (versiones fijas en uv.lock)
 ├── datos/descargar.py   # descarga los datos con la API de Kaggle
-├── libretas/            # 01 exploración · 02 validación y línea base · 03 mejora con coseno · 04 envío final
+├── libretas/            # 01 exploración · 02 validación y línea base · 03 modelos (coseno, logística, árboles, red) · 04 envío final
 ├── src/funciones.py     # mis funciones de las libretas 02 y 04
 ├── experimentos.csv     # bitácora: un renglón por experimento
 └── leaderboard/         # capturas de la tabla y de los envíos
