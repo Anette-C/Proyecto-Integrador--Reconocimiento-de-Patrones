@@ -13,3 +13,13 @@ fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_pu
 2026-12-10,dificil_K200_w0,03,validación difícil: 200 candidatas ordenadas solo por coseno,0.6525,,,fácil: 0.8199
 2026-12-10,dificil_K200_w0.1,03,validación difícil: 200 candidatas + coseno (w=0.1),0.6495,,,fácil: 0.8373; elegido por equilibrio
 2026-12-10,envio_3,04,200 candidatas por masa reordenadas con coseno (w=0.1),0.6495,,0.133,lugar 6643; métrica de validación = difícil
+2026-12-10,solo_cos_max,03,validación difícil: 200 candidatas ordenadas por cos_max (referencia),0.6525,,,sin modelo
+2026-12-10,logistica_4,03,regresión logística (cos_max; cos_medio; picos_comunes; ppm),0.6880,,,GroupKFold 5 por molécula; coef ppm -2.42
+2026-12-10,logistica_5_C1,03,regresión logística + log_ppm; C=1; sin balanceo,0.7180,,,elegido; C y class_weight cambian ~0.005
+2026-12-10,arbol_prof4,03,árbol de decisión profundidad 4,0.5716,,,
+2026-12-10,arbol_prof8,03,árbol de decisión profundidad 8,0.5068,,,sobreajuste
+2026-12-10,random_forest,03,random forest 300 árboles; min_samples_leaf=20,0.7222,,,empate con logística
+2026-12-10,gradient_boosting,03,HistGradientBoosting 200 iter; lr=0.05,0.6971,,,
+2026-12-10,mlp_a0.0001,03,red neuronal (16;8) alpha=0.0001,0.7178,,,alpha 0.001: 0.2534; 0.01: 0.4112 (inestable)
+2026-12-10,ensamble_log_rf,03,promedio de rangos logística + random forest,0.7035,,,+ red: 0.7168
+2026-12-10,envio_4,04,200 candidatas ordenadas con regresión logística (5 características),0.7180,,0.146,lugar 6421; validación = difícil (CV)
