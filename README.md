@@ -5,7 +5,7 @@ Proyecto final de **Reconocimiento de Patrones**. Competencia de Kaggle:
 
 - **Integrante:** Anette · usuario de Kaggle: `AnetteCS`
 - **Licencia:** MIT
-- **Notebook público en Kaggle:** <LIGA AL NOTEBOOK 04> (las reglas de Kaggle piden que el código compartido públicamente durante la competencia también esté en Kaggle)
+- **Notebook en Kaggle:** se hará público cuando termine la competencia (14 de diciembre de 2026); antes Kaggle no permite publicarlo.
 
 ---
 
