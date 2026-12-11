@@ -130,8 +130,12 @@ Las funciones están también en `src/funciones.py`.
 
 ## 6. El resultado
 
-- **Puntuación pública:** 0.146 (MRR@25), envío 4. Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118. Envío 3 (200 candidatas + coseno): 0.133.
-- **Lugar:** 6421 de ~7,230 equipos (10 de diciembre de 2026). Capturas en `leaderboard/`.
+- **Mi método (libretas 01-04):** 0.146 (MRR@25), envío 4, lugar 6421 de ~7,230 equipos (10 de diciembre de 2026). Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118. Envío 3 (200 candidatas + coseno): 0.133.
+- **Envío 5, libreta pública de otros autores (no es mi método):** 0.532, **lugar 853** (11 de diciembre de 2026). Es una copia **sin cambios** de la libreta pública [How to Reach Silver: CASMI26 0.532 Reproduction](https://www.kaggle.com/code/cosmorin/how-to-reach-silver-casmi26-0-532-reproduction); los autores se citan en la sección 8. La usé para el lugar en la tabla, y la estudié para entender por qué mi método se queda en 0.146 (ver abajo).
+- Mis 2 envíos finales: el envío 4 (mi método) y el envío 5 (libreta pública citada).
+- Capturas en `leaderboard/`.
+
+**Por qué la libreta pública saca 0.532 y la mía 0.146:** mi modelo saca 0.72 en la validación difícil, donde la respuesta siempre está en train, y 0.146 en el test; eso sugiere que solo ~20% del test está en train. La libreta pública, además de comparar espectros contra la biblioteca (como la mía), busca candidatas en listas de moléculas **sin espectro** (COCONUT, LOTUS, PubChem) y las califica con redes neuronales que **predicen la huella química (fingerprint) a partir del espectro**, más simuladores de espectros y ensambles de muchos modelos. La diferencia viene de dónde salen las candidatas, no del modelo para ordenarlas.
 - Como referencia: el primer lugar tenía 0.578 y el lugar 1,807 (top 25%) tenía 0.526.
 
 ## 7. Qué haría con más tiempo
@@ -148,6 +152,7 @@ Las funciones están también en `src/funciones.py`.
 - **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda (incluida la idea de mezclar el coseno con el orden original, la validación difícil y qué modelos supervisados probar en la libreta 03). Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
 
 ### Ideas y código de otras personas (citas)
+- **Envío 5 (0.532):** libreta pública usada sin cambios. Autor de la versión usada: cosmorin, [How to Reach Silver: CASMI26 0.532 Reproduction](https://www.kaggle.com/code/cosmorin/how-to-reach-silver-casmi26-0-532-reproduction). Según la propia libreta, es una cadena de trabajos públicos: [jnliang/casmi-e160-0524-strat-keep1-6p-h1n1](https://www.kaggle.com/code/jnliang/casmi-e160-0524-strat-keep1-6p-h1n1) (0.526) → [yunlong/casmi26-v111-v524-nb12](https://www.kaggle.com/code/yunlong/casmi26-v111-v524-nb12) (0.527) → [sanpier/casmi26-lb-0-531-neural-rank-1-swap](https://www.kaggle.com/code/sanpier/casmi26-lb-0-531-neural-rank-1-swap) (0.531, con ozertuu) → [cosmorin/casmi26-0531-iter17-r225-keep1](https://www.kaggle.com/code/cosmorin/casmi26-0531-iter17-r225-keep1) (0.532), con los datasets públicos que esa libreta adjunta. Ese código no es mío y no está en este repositorio.
 - Idea de filtrar por masa del precursor y ordenar por similitud de espectros (búsqueda en biblioteca), y de combinar los espectros de cada molécula: repos públicos de [ibnmarzuk](https://github.com/ibnmarzuk/casmi26-molecule-id) y [Clyde0513](https://github.com/Clyde0513/CASMI-2026).
 
 ## 9. Cómo reproducirlo
