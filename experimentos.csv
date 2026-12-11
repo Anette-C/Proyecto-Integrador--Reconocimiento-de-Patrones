@@ -24,3 +24,9 @@ fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_pu
 2026-12-10,ensamble_log_rf,03,promedio de rangos logística + random forest,0.7035,,,+ red: 0.7168
 2026-12-10,envio_4,04,200 candidatas ordenadas con regresión logística (5 características),0.7180,,0.146,lugar 6421; validación = difícil (CV)
 2026-12-10,envio_5_publica,externa,libreta pública How to Reach Silver 0.532 (cosmorin) sin cambios; NO es método propio,,,0.532,lugar 853; citada en README
+2026-12-11,coconut_solo,03,solo COCONUT por masa ±10 ppm y popularidad (n_entries),0.1201,,,94.4% de respuestas en COCONUT; correcta en top 25: 44.8%
+2026-12-11,coconut_sin,03,estimación 0.2A+0.8B sin COCONUT (A = en train; B = quitada de train),0.1436,,,coincide con público 0.146
+2026-12-11,coconut_T0.7_N25,03,logística + COCONUT si cos_max < 0.7 (25 primero),0.1726,,,A 0.5971 / B 0.0665
+2026-12-11,coconut_T0.3_N5,03,logística + COCONUT si cos_max < 0.3 (5 primero),0.1593,,,A 0.7173 / B 0.0198
+2026-12-11,envio_6,04,logística + COCONUT agresivo (T=0.7; N=25),0.1726,,0.124,peor: validación sobreestimó
+2026-12-11,envio_7,04,logística + COCONUT conservador (T=0.3; N=5),0.1593,,0.154,mejor propio; lugar equivalente ~6300
