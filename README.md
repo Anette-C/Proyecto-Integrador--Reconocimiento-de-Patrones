@@ -49,8 +49,10 @@ Las consultas se agrupan por molécula (`inchikey14`), igual que en el test. Par
 | Envío 2: 25 candidatas + coseno (w = 1.5) | 0.9052 | 0.3465* | 0.118 |
 | Envío 3: 200 candidatas + coseno (w = 0.1) | 0.8373* | 0.6495* | 0.133 |
 | Envío 4: 200 candidatas + regresión logística | – | 0.7180** | 0.146 |
+| Envío 6: + COCONUT agresivo (T = 0.7, N = 25) | – | 0.1726*** | 0.124 |
+| **Envío 7: + COCONUT conservador (T = 0.3, N = 5)** | – | 0.1593*** | **0.154** |
 
-\* Medidas con máximo 10 espectros por molécula y modo. \*\* Validación cruzada agrupada por molécula (5 partes).
+\* Medidas con máximo 10 espectros por molécula y modo. \*\* Validación cruzada agrupada por molécula (5 partes). \*\*\* Estimado 0.2 × (respuesta en train) + 0.8 × (respuesta quitada de train); ver punto 7 de la ruta de mejora.
 
 **No es fuga de datos:** los espectros de validación nunca se buscan en sí mismos. La diferencia con el público es que la validación solo contiene moléculas que sí están en la biblioteca. En el test, si la molécula correcta no está en train, ningún método de búsqueda la puede encontrar. Haciendo la cuenta al revés (0.65 cuando la respuesta está en la biblioteca contra 0.133 en el test), probablemente solo alrededor de 1 de cada 5 moléculas del test está en train.
 
@@ -113,6 +115,19 @@ Con 200 candidatas la validación difícil sube de 0.18 a 0.65. Elegí K = 200 y
 
 Lo más importante fue `log_ppm`. El coeficiente más fuerte es el de `log_ppm` (negativo: mientras más lejos está el peso, menos probable), seguido de `cos_max`. Un árbol solo sobreajusta (profundidad 8 es peor que 4); random forest lo corrige. La red neuronal es inestable con tan pocos ejemplos positivos. Logística, random forest y red quedan empatados en ~0.72 (una molécula cambia el MRR ~0.002–0.004), así que el límite está en las características, no en el modelo. **Elegí la regresión logística** porque empata, es estable y se puede interpretar. En el leaderboard subió de 0.133 a **0.146**.
 
+7. **Candidatas fuera de train con COCONUT** (`libretas/03-modelos.ipynb`, sección 12): estudiando la libreta pública de 0.532 (ver sección 6) vi que su ventaja es buscar candidatas en listas de moléculas **sin espectro**. Probé la versión sencilla con el dataset público [casmi-coconut-candidates](https://www.kaggle.com/datasets/xjoannax88/casmi-coconut-candidates) (~495 mil productos naturales con masa exacta y `n_entries`, que uso como popularidad). El 94.4% de las respuestas de validación están en COCONUT; ordenando solo por masa y popularidad da MRR@25 = 0.12.
+   Regla: si el mejor coseno de mis candidatas es menor que T (probablemente la respuesta no está en train), pongo primero N candidatas de COCONUT; si no, mi lista va primero y COCONUT rellena los últimos 5 lugares. Lo medí en dos escenarios: A = la respuesta sí está en train (validación difícil) y B = quito la respuesta de train (imita la clase 2), y como estimación del test uso 0.2 × A + 0.8 × B. Sin COCONUT esa estimación da **0.1436**, casi igual al leaderboard (0.146), lo que confirma que solo ~20% del test está en train.
+
+| Regla | A | B | 0.2A + 0.8B | Público |
+|---|---|---|---|---|
+| sin COCONUT (envío 4) | 0.7180 | 0.0000 | 0.1436 | 0.146 |
+| T = 0.3, N = 5 (envío 7) | 0.7173 | 0.0198 | 0.1593 | **0.154** |
+| T = 0.5, N = 25 | 0.6955 | 0.0372 | 0.1688 | – |
+| T = 0.7, N = 25 (envío 6) | 0.5971 | 0.0665 | 0.1726 | 0.124 |
+| siempre COCONUT primero, N = 25 | 0.1325 | 0.1201 | 0.1226 | – |
+
+   **Lo que falló:** la regla agresiva (T = 0.7) era la mejor en validación pero bajó el público a 0.124. En el test muchas moléculas que sí están en train tienen coseno bajo (espectros de otro instrumento), y COCONUT les quitaba los primeros lugares; además las moléculas de validación son más populares que las del test. La regla conservadora (T = 0.3, N = 5) quedó muy cerca de su estimado y subió a **0.154**. Lección: cuando la validación no imita bien al test, conviene la opción que menos arriesga.
+
 **Lo que no funcionó tan bien:** las mejoras en validación se ven mucho más chicas en el público (0.65 contra 0.133), porque buscar en la biblioteca no puede encontrar moléculas que no están en train. Además, la validación fácil me hizo creer que 25 candidatas bastaban; solo con la validación difícil vi que la correcta se quedaba fuera.
 
 ## 5. El modelo final
@@ -124,15 +139,16 @@ Lo más importante fue `log_ppm`. El coeficiente más fuerte es el de `log_ppm` 
 3. 200 candidatas: dentro de ±10 ppm, primero las más comunes; se rellena con las más cercanas.
 4. Se leen los picos de esas candidatas en train (máximo 10 espectros por molécula y modo) y se calculan sus 5 características.
 5. Se ordenan con la regresión logística entrenada en la libreta 03 (sección 11). El modelo son solo la media y desviación de cada característica, 5 coeficientes y el intercepto, así que se copian a la libreta 04 y no hay que volver a entrenar. Se quedan las mejores 25.
-6. Revisiones de formato y `submission.csv`.
+6. Candidatas de COCONUT: si el mejor coseno es menor que 0.3, van primero 5 de COCONUT por popularidad; si no, COCONUT rellena los últimos 5 lugares.
+7. Revisiones de formato y `submission.csv`.
 
 Las funciones están también en `src/funciones.py`.
 
 ## 6. El resultado
 
-- **Mi método (libretas 01-04):** 0.146 (MRR@25), envío 4, lugar 6421 de ~7,230 equipos (10 de diciembre de 2026). Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118. Envío 3 (200 candidatas + coseno): 0.133.
+- **Mi método (libretas 01-04):** **0.154** (MRR@25), envío 7, lugar equivalente ~6,300 de ~7,250 (11 de diciembre de 2026). Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118. Envío 3 (200 candidatas + coseno): 0.133. Envío 4 (+ regresión logística): 0.146, lugar 6421. Envío 6 (+ COCONUT agresivo): 0.124.
 - **Envío 5, libreta pública de otros autores (no es mi método):** 0.532, **lugar 853** (11 de diciembre de 2026). Es una copia **sin cambios** de la libreta pública [How to Reach Silver: CASMI26 0.532 Reproduction](https://www.kaggle.com/code/cosmorin/how-to-reach-silver-casmi26-0-532-reproduction); los autores se citan en la sección 8. La usé para el lugar en la tabla, y la estudié para entender por qué mi método se queda en 0.146 (ver abajo).
-- Mis 2 envíos finales: el envío 4 (mi método) y el envío 5 (libreta pública citada).
+- Mis 2 envíos finales: el envío 7 (mi método) y el envío 5 (libreta pública citada).
 - Capturas en `leaderboard/`.
 
 **Por qué la libreta pública saca 0.532 y la mía 0.146:** mi modelo saca 0.72 en la validación difícil, donde la respuesta siempre está en train, y 0.146 en el test; eso sugiere que solo ~20% del test está en train. La libreta pública, además de comparar espectros contra la biblioteca (como la mía), busca candidatas en listas de moléculas **sin espectro** (COCONUT, LOTUS, PubChem) y las califica con redes neuronales que **predicen la huella química (fingerprint) a partir del espectro**, más simuladores de espectros y ensambles de muchos modelos. La diferencia viene de dónde salen las candidatas, no del modelo para ordenarlas.
