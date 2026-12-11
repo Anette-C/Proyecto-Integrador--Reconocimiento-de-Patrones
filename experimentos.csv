@@ -23,3 +23,4 @@ fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_pu
 2026-12-10,mlp_a0.0001,03,red neuronal (16;8) alpha=0.0001,0.7178,,,alpha 0.001: 0.2534; 0.01: 0.4112 (inestable)
 2026-12-10,ensamble_log_rf,03,promedio de rangos logística + random forest,0.7035,,,+ red: 0.7168
 2026-12-10,envio_4,04,200 candidatas ordenadas con regresión logística (5 características),0.7180,,0.146,lugar 6421; validación = difícil (CV)
+2026-12-10,envio_5_publica,externa,libreta pública How to Reach Silver 0.532 (cosmorin) sin cambios; NO es método propio,,,0.532,lugar 853; citada en README
