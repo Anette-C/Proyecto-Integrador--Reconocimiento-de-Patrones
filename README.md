@@ -160,7 +160,7 @@ Las funciones están también en `src/funciones.py`.
 
 ## 6. El resultado
 
-- **Mi método (libretas 01-04):** **0.164** (MRR@25), envío 8 (11 de diciembre de 2026). Envío 7 (+ COCONUT conservador): 0.154, lugar equivalente ~6,300 de ~7,250. Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118. Envío 3 (200 candidatas + coseno): 0.133. Envío 4 (+ regresión logística): 0.146, lugar 6421. Envío 6 (+ COCONUT agresivo): 0.124.
+- **Mi método (libretas 01-04):** **0.164** (MRR@25), envío 8, lugar equivalente ~6,190 (11 de diciembre de 2026; la tabla muestra mi mejor envío, el 5, así que el lugar se lee donde aparecen otros con 0.164). Envío 7 (+ COCONUT conservador): 0.154, lugar equivalente ~6,300 de ~7,250. Envío 1 (solo masa): 0.091. Envío 2 (25 candidatas + coseno): 0.118. Envío 3 (200 candidatas + coseno): 0.133. Envío 4 (+ regresión logística): 0.146, lugar 6421. Envío 6 (+ COCONUT agresivo): 0.124.
 - **Envío 5, libreta pública de otros autores (no es mi método):** 0.532, **lugar 853** (11 de diciembre de 2026). Es una copia **sin cambios** de la libreta pública [How to Reach Silver: CASMI26 0.532 Reproduction](https://www.kaggle.com/code/cosmorin/how-to-reach-silver-casmi26-0-532-reproduction); los autores se citan en la sección 8. La usé para el lugar en la tabla, y la estudié para entender por qué mi método se queda en 0.146 (ver abajo).
 - Mis 2 envíos finales: el envío 8 (mi método) y el envío 5 (libreta pública citada).
 - Capturas en `leaderboard/`.

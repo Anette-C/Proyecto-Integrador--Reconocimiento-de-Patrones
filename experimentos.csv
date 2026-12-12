@@ -38,4 +38,4 @@ fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_pu
 2026-12-11,coconut_intercalar_3,03,intercalar 3 de train : 1 de COCONUT por parecido,0.1751,,,A 0.7192 / B 0.0390
 2026-12-11,envio_8_fallido,04,intercalar 1:1 (primer intento),0.2119,,,error con el test oculto (Notebook Threw Exception)
 2026-12-11,envio_8b,04,intercalar 1:1 con try/except,0.2119,,0.146,celda RDKit al final: siempre usó solo la lista de train
-2026-12-11,envio_8c,04,logística + COCONUT por parecido (Tanimoto) intercalado 1:1,0.2119,,0.164,mejor propio
+2026-12-11,envio_8c,04,logística + COCONUT por parecido (Tanimoto) intercalado 1:1,0.2119,,0.164,mejor propio; lugar equivalente ~6190
