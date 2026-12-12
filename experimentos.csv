@@ -30,3 +30,12 @@ fecha,experimento,libreta,descripcion,mrr25_validacion,hit25_validacion,mrr25_pu
 2026-12-11,coconut_T0.3_N5,03,logística + COCONUT si cos_max < 0.3 (5 primero),0.1593,,,A 0.7173 / B 0.0198
 2026-12-11,envio_6,04,logística + COCONUT agresivo (T=0.7; N=25),0.1726,,0.124,peor: validación sobreestimó
 2026-12-11,envio_7,04,logística + COCONUT conservador (T=0.3; N=5),0.1593,,0.154,mejor propio; lugar equivalente ~6300
+2026-12-11,coconut_analogos_solo,03,solo COCONUT ordenado por Tanimoto vs 3 mejores de train + popularidad (w=1),0.2275,,,A 0.4693 / B 0.1670 (popularidad sola B 0.1201)
+2026-12-11,coconut_analogos_T0.3_N5,03,regla del envío 7 con COCONUT ordenado por parecido,0.1599,,,A 0.7177 / B 0.0205: casi igual
+2026-12-11,coconut_analogos_T0.5_N10,03,regla T=0.5 N=10 con COCONUT por parecido,0.1777,,,A 0.7174 / B 0.0428; arriesgada como envío 6
+2026-12-11,coconut_intercalar_1,03,intercalar 1 de train : 1 de COCONUT por parecido,0.2119,,,A 0.7106 / B 0.0872 (elegido)
+2026-12-11,coconut_intercalar_2,03,intercalar 2 de train : 1 de COCONUT por parecido,0.1878,,,A 0.7186 / B 0.0551
+2026-12-11,coconut_intercalar_3,03,intercalar 3 de train : 1 de COCONUT por parecido,0.1751,,,A 0.7192 / B 0.0390
+2026-12-11,envio_8_fallido,04,intercalar 1:1 (primer intento),0.2119,,,error con el test oculto (Notebook Threw Exception)
+2026-12-11,envio_8b,04,intercalar 1:1 con try/except,0.2119,,0.146,celda RDKit al final: siempre usó solo la lista de train
+2026-12-11,envio_8c,04,logística + COCONUT por parecido (Tanimoto) intercalado 1:1,0.2119,,0.164,mejor propio
