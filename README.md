@@ -5,7 +5,8 @@ Proyecto final de **Reconocimiento de Patrones**. Competencia de Kaggle:
 
 - **Integrante:** Anette Cazares Suarez · usuario de Kaggle: `AnetteCS`
 - **Licencia:** MIT
-- **Notebook en Kaggle:** se hará público cuando termine la competencia (14 de diciembre de 2026); antes Kaggle no permite publicarlo.
+- **Repositorio (público):** https://github.com/Anette-C/Proyecto-Integrador--Reconocimiento-de-Patrones. Aquí está todo el código de mis libretas.
+- **Notebook en Kaggle:** Kaggle bloquea hacer pública una libreta de la competencia hasta que termina; la publico el 14 de diciembre de 2026 al cierre. Mientras, la versión que envié es `libretas/04-envio-final.ipynb`.
 
 ---
 
