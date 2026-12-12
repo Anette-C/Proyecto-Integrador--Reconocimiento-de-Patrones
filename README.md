@@ -165,12 +165,12 @@ Las funciones están también en `src/funciones.py`.
 - Mis 2 envíos finales: el envío 8 (mi método) y el envío 5 (libreta pública citada).
 - Capturas en `leaderboard/`.
 
-**Por qué la libreta pública saca 0.532 y la mía 0.146:** mi modelo saca 0.72 en la validación difícil, donde la respuesta siempre está en train, y 0.146 en el test; eso sugiere que solo ~20% del test está en train. La libreta pública, además de comparar espectros contra la biblioteca (como la mía), busca candidatas en listas de moléculas **sin espectro** (COCONUT, LOTUS, PubChem) y las califica con redes neuronales que **predicen la huella química (fingerprint) a partir del espectro**, más simuladores de espectros y ensambles de muchos modelos. La diferencia viene de dónde salen las candidatas, no del modelo para ordenarlas.
+**Por qué la libreta pública saca 0.532 y la mía 0.164:** mi modelo saca 0.72 en la validación difícil, donde la respuesta siempre está en train, y 0.146 en el test sin COCONUT; eso sugiere que solo ~20% del test está en train. La libreta pública, además de comparar espectros contra la biblioteca (como la mía), busca candidatas en listas de moléculas **sin espectro** (COCONUT, LOTUS, PubChem) y las califica con redes neuronales que **predicen la huella química (fingerprint) a partir del espectro**, más simuladores de espectros y ensambles de muchos modelos. La diferencia viene de dónde salen las candidatas, no del modelo para ordenarlas. Por eso mis puntos 7 y 8 de la ruta de mejora (COCONUT y búsqueda de análogos) son una versión sencilla de esa idea.
 - Como referencia: el primer lugar tenía 0.578 y el lugar 1,807 (top 25%) tenía 0.526.
 
 ## 7. Qué haría con más tiempo
 
-- **Mejorar la comparación de picos:** usar todos los espectros de cada candidata (no solo 20), comparar por aducto y energía de colisión, o probar otras similitudes además del coseno.
+- **Mejorar la comparación de picos:** usar todos los espectros de cada candidata (no solo 10 por modo), comparar por aducto y energía de colisión, o probar otras similitudes además del coseno.
 - **Buscar candidatas fuera de train:** muchas moléculas del test no están en la biblioteca. Es el límite principal del proyecto. Con COCONUT y la búsqueda de análogos subí a 0.164; el siguiente paso sería un modelo que prediga la huella química directo del espectro (como la libreta pública), para comparar con COCONUT aunque no haya candidatas parecidas en train.
 - **Mejores características para el modelo:** los modelos se estancaron en ~0.72, así que lo que falta son señales nuevas: similitud por pérdidas neutras, coincidencia de aducto y energía de colisión, o la fórmula química.
 - **Más datos para entrenar el modelo:** solo hubo 248 ejemplos positivos; usar más bibliotecas de train como validación daría un modelo más estable.
@@ -179,10 +179,11 @@ Las funciones están también en `src/funciones.py`.
 ## 8. Equipo y uso de IA
 
 - **Integrante:** Anette, todo el proyecto.
-- **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda (incluida la idea de mezclar el coseno con el orden original, la validación difícil y qué modelos supervisados probar en la libreta 03). Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
+- **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda (incluida la idea de mezclar el coseno con el orden original, la validación difícil, qué modelos supervisados probar en la libreta 03, la regla para mezclar COCONUT, los escenarios A/B y la búsqueda de análogos con huellas químicas). El código de las secciones 12-13 de la libreta 03 y de los envíos 6-8 me lo propuso la IA; yo lo pegué, lo corrí en Kaggle, revisé los resultados y elegí qué enviar. Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
 
 ### Ideas y código de otras personas (citas)
 - **Envío 5 (0.532):** libreta pública usada sin cambios. Autor de la versión usada: cosmorin, [How to Reach Silver: CASMI26 0.532 Reproduction](https://www.kaggle.com/code/cosmorin/how-to-reach-silver-casmi26-0-532-reproduction). Según la propia libreta, es una cadena de trabajos públicos: [jnliang/casmi-e160-0524-strat-keep1-6p-h1n1](https://www.kaggle.com/code/jnliang/casmi-e160-0524-strat-keep1-6p-h1n1) (0.526) → [yunlong/casmi26-v111-v524-nb12](https://www.kaggle.com/code/yunlong/casmi26-v111-v524-nb12) (0.527) → [sanpier/casmi26-lb-0-531-neural-rank-1-swap](https://www.kaggle.com/code/sanpier/casmi26-lb-0-531-neural-rank-1-swap) (0.531, con ozertuu) → [cosmorin/casmi26-0531-iter17-r225-keep1](https://www.kaggle.com/code/cosmorin/casmi26-0531-iter17-r225-keep1) (0.532), con los datasets públicos que esa libreta adjunta. Ese código no es mío y no está en este repositorio.
+- **Datos externos de mis envíos 6-8:** [casmi-coconut-candidates](https://www.kaggle.com/datasets/xjoannax88/casmi-coconut-candidates) (candidatas de COCONUT, xjoannax88) y [rdkit 2026.3.3 wheel](https://www.kaggle.com/datasets/metric/rdkit-2026-3-3-wheel) (instalador de RDKit, Kaggle Competition Metrics). La idea de buscar candidatas en COCONUT la saqué de estudiar la libreta pública del envío 5.
 - Idea de filtrar por masa del precursor y ordenar por similitud de espectros (búsqueda en biblioteca), y de combinar los espectros de cada molécula: repos públicos de [ibnmarzuk](https://github.com/ibnmarzuk/casmi26-molecule-id) y [Clyde0513](https://github.com/Clyde0513/CASMI-2026).
 
 ## 9. Cómo reproducirlo
@@ -191,6 +192,7 @@ Las libretas están hechas para correr en **Kaggle**, donde los datos ya están 
 
 1. En la página de la competencia: *Code → New Notebook* (los datos de la competencia ya vienen agregados).
 2. *File → Import Notebook* y elige una libreta de `libretas/`. Córrelas en orden: 01, 02, 03, 04.
+   Para la 03 (secciones 12-13) y la 04, agrega también con *Add Input* los datasets públicos **casmi-coconut-candidates** (xjoannax88) y **rdkit 2026.3.3 wheel** (Kaggle Competition Metrics). Las libretas encuentran solas la carpeta de cada dataset. Las celdas deben correr en orden de arriba hacia abajo (*Run All*).
 3. Para el envío, con `04-envio-final.ipynb`: pon **Internet: Off**, *Save Version → Save & Run All*, y luego *Submit* desde la sección *Output*.
 
 Para trabajar en tu computadora (opcional):
@@ -211,7 +213,7 @@ En ese caso hay que cambiar la ruta de los datos en las libretas (`CARPETA`) a `
 ├── README.md            # este reporte
 ├── pyproject.toml       # entorno con uv (versiones fijas en uv.lock)
 ├── datos/descargar.py   # descarga los datos con la API de Kaggle
-├── libretas/            # 01 exploración · 02 validación y línea base · 03 modelos (coseno, logística, árboles, red) · 04 envío final
+├── libretas/            # 01 exploración · 02 validación y línea base · 03 modelos (coseno, logística, árboles, red, COCONUT, análogos) · 04 envío final
 ├── src/funciones.py     # mis funciones de las libretas 02 y 04
 ├── experimentos.csv     # bitácora: un renglón por experimento
 └── leaderboard/         # capturas de la tabla y de los envíos
