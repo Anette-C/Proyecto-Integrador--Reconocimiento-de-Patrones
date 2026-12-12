@@ -3,7 +3,7 @@
 Proyecto final de **Reconocimiento de Patrones**. Competencia de Kaggle:
 [Enveda CASMI 2026: Molecule ID from Mass Spectra](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra).
 
-- **Integrante:** Anette · usuario de Kaggle: `AnetteCS`
+- **Integrante:** Anette Cazares Suarez · usuario de Kaggle: `AnetteCS`
 - **Licencia:** MIT
 - **Notebook en Kaggle:** se hará público cuando termine la competencia (14 de diciembre de 2026); antes Kaggle no permite publicarlo.
 
@@ -178,7 +178,7 @@ Las funciones están también en `src/funciones.py`.
 
 ## 8. Equipo y uso de IA
 
-- **Integrante:** Anette, todo el proyecto.
+- **Integrante:** Anette Cazares Suarez, todo el proyecto.
 - **Uso de IA:** usé Claude (asistente de IA) para entender la competencia y la química básica, proponer la estructura del repositorio y el plan, y guiarme celda por celda (incluida la idea de mezclar el coseno con el orden original, la validación difícil, qué modelos supervisados probar en la libreta 03, la regla para mezclar COCONUT, los escenarios A/B y la búsqueda de análogos con huellas químicas). El código de las secciones 12-13 de la libreta 03 y de los envíos 6-8 me lo propuso la IA; yo lo pegué, lo corrí en Kaggle, revisé los resultados y elegí qué enviar. Las libretas las escribí y corrí yo en Kaggle, con explicación de cada paso. Al principio el repositorio tenía en `src/` un esqueleto de funciones generado por la IA; como mis libretas no lo usaban, lo quité y dejé en `src/funciones.py` solo las funciones que escribí en las libretas 02 y 04.
 
 ### Ideas y código de otras personas (citas)
